@@ -89,7 +89,8 @@ DEV_PROJECT = PROJECT.parent
 EXPLORATION = ["BasicAltArch/alt_arch.py", "BasicAltArch/alt_pipeline.py", "BasicAltArch/mscale_ext.py",
                "BasicAttnTCN/attn_tcn.py", "BasicMamba3/mamba3_fc.py", "BasicTCNMamba3/tcn_mamba3_fc.py",
                "BasicMRMamba3/mr_mamba3.py", "BasicMRMamba3/mr_pipeline.py",
-               "BasicWaveletXAttn/wx_pipeline.py", "BasicWaveletXAttn/wavelet_xattn.py"]
+               "BasicWaveletXAttn/wx_pipeline.py", "BasicWaveletXAttn/wavelet_xattn.py",
+               "BasicAltArch/gpu_scheduler.py"]
 HP_FILES = sorted(p.name for p in (PROJECT / "configs" / "hp").glob("*.json"))
 
 

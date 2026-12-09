@@ -12,7 +12,8 @@ CS 4715 Deep Learning capstone (University of Idaho).
 | `ivol/data/` | Download, processing and QC scripts |
 | `ivol/features/`, `ivol/splits/` | HAR features, calendar and earnings flags, walk-forward folds |
 | `ivol/models/` | `ptcn_dense` (primary network), HAR baselines, model registry |
-| `ivol/exploration/` | Comparator networks from the exploration phase, unchanged apart from import paths |
+| `ivol/exploration/` | Comparator networks from the exploration phase, and the GPU job scheduler, unchanged apart from import paths |
+| `ivol/train/` | Training worker: one (model, fold) job per process, all seeds, writes the forecast store (`processing.ipynb` section 5) |
 | `ivol/eval/` | HAR runs, targets, scorer, bootstrap |
 | `configs/` | Stored scaler, model settings, pre-registration config, earnings events |
 | `tests/` | `python -m pytest` from the repo root. With the raw bars and `processed_5y` available, `RUN_REAL_DATA=1` (+ `REBUILD_ALL=1`) rebuilds `processed_5y` and checks that it is identical |
