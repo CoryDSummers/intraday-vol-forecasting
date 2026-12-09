@@ -1,13 +1,16 @@
 """Get the raw minute bars and build the processed folder: the data steps both notebooks share.
 
-- ``download_raw``: download the raw ``data_5y`` bars (one ``<TICKER>.parquet`` per ticker, as Massive returned
-  them) from one or more archive links and unpack them. GitHub caps a release asset at 2 GB and ``data_5y`` is
-  ~2.5 GB, so the archive may come in parts (comma-separated links).
+- ``download_release``: download the raw ``data_5y`` bars (one ``<TICKER>.parquet`` per ticker, as Massive
+  returned them) from a release of a **private** GitHub repo, through the GitHub API with a token. The release's
+  assets can be the ticker files themselves or ``.zip`` / ``.tar.gz`` archives of them (GitHub caps one asset at
+  2 GB and ``data_5y`` is ~2.5 GB, so a single archive won't do).
+- ``download_raw``: the same from plain links (comma-separated archive URLs, e.g. ``file://`` or a public host).
 - ``build_processed``: run ``process_minutes.py`` on the raw folder with the stored scaler, unless the output
   folder was already built from the same tickers with the same scaler.
 - ``run_script``: run one of the scripts in this folder and stream its output into the notebook.
 
-The raw bars are Massive data: **no redistribution**. A link must be private and within the access Massive granted.
+The raw bars are Massive data: **no redistribution**. Massive allows sharing them with the grader through private
+storage only, so the data repo stays private and each reader uses their own token.
 """
 
 from __future__ import annotations
@@ -20,15 +23,19 @@ import subprocess
 import sys
 import tarfile
 import time
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path, PurePosixPath
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-PLACEHOLDER = "YOUR_"            # the dummy link in the notebook's form contains this
+PLACEHOLDER = "YOUR_"            # the dummy link / repo in the notebook's form contains this
 MIN_RAW_FILES = 150              # the 150-ticker universe (129 stocks + 20 ETFs + SPY)
 CALENDAR_TICKER = "SPY"          # process_minutes takes the trading calendar from it
+ARCHIVE_SUFFIXES = (".zip", ".tar.gz", ".tgz", ".tar")
+GITHUB_API = "https://api.github.com"
+TOKEN_NAME = "GITHUB_TOKEN"      # environment variable, or the name of the Colab secret
 
 
 # ----------------------------------------------------------------------------- scripts
@@ -108,6 +115,128 @@ def _extract(archive: Path, raw_dir: Path) -> int:
     return n
 
 
+def _save(resp, target: Path) -> None:
+    """Stream a download to ``target`` through a .part file, so a broken download never looks complete."""
+    part = target.with_name(target.name + ".part")
+    with open(part, "wb") as out:
+        shutil.copyfileobj(resp, out, length=1 << 20)
+    os.replace(part, target)
+
+
+def _check_raw(raw_dir: Path, min_files: int) -> None:
+    files = sorted(raw_dir.glob("*.parquet"))
+    size = sum(f.stat().st_size for f in files) / 1e9
+    print(f"{len(files)} raw ticker files in {raw_dir} ({size:.2f} GB)")
+    if not raw_ready(raw_dir, min_files):
+        raise RuntimeError(f"expected {CALENDAR_TICKER} and at least {min_files} ticker files in {raw_dir}, "
+                           f"found {len(files)}: is an archive part missing?")
+
+
+# ----------------------------------------------------------------------------- private GitHub release
+def github_token() -> str | None:
+    """The token from the ``GITHUB_TOKEN`` environment variable, else from the Colab secret of that name."""
+    token = os.environ.get(TOKEN_NAME, "").strip()
+    if token:
+        return token
+    try:
+        from google.colab import userdata
+    except ImportError:                       # not in Colab
+        return None
+    try:
+        return (userdata.get(TOKEN_NAME) or "").strip() or None
+    except userdata.SecretNotFoundError:
+        return None                           # (no notebook access to the secret raises its own clear error)
+
+
+def _github_get(url: str, token: str | None, accept: str = "application/vnd.github+json"):
+    """GET a GitHub API URL. Returns the open response (use it in a ``with`` block)."""
+    req = urllib.request.Request(url, headers={"Accept": accept, "X-GitHub-Api-Version": "2022-11-28",
+                                               "User-Agent": "ivol-get-data"})
+    if token:
+        # Unredirected: an asset download answers with a redirect to a signed storage URL, and that server
+        # rejects a request that carries a second credential. urllib drops unredirected headers on redirect.
+        req.add_unredirected_header("Authorization", f"Bearer {token}")
+    return urllib.request.urlopen(req)        # noqa: S310 (fixed https host)
+
+
+def _github_json(url: str, token: str | None):
+    with _github_get(url, token) as resp:
+        return json.load(resp)
+
+
+def release_assets(repo: str, tag: str, token: str | None) -> list[dict]:
+    """Every asset of release ``tag`` in ``repo``: name, API url, size and sha256 (None if GitHub gives none)."""
+    try:
+        release = _github_json(f"{GITHUB_API}/repos/{repo}/releases/tags/{tag}", token)
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403, 404):         # GitHub answers 404 for a private repo you can't see
+            raise PermissionError(
+                f"GitHub refused release {tag!r} of {repo!r} (HTTP {e.code}). Check the repo name and tag, that "
+                f"your account was added to the private repo, and that the token can read it (classic token with "
+                f"the 'repo' scope, or a fine-grained token with read access to its contents).") from e
+        raise
+    assets, page = [], 1
+    while True:                               # the release object lists at most a page of assets: page through them
+        batch = _github_json(f"{GITHUB_API}/repos/{repo}/releases/{release['id']}/assets"
+                             f"?per_page=100&page={page}", token)
+        assets += batch
+        if len(batch) < 100:
+            break
+        page += 1
+    return [dict(name=a["name"], url=a["url"], size=a["size"],
+                 sha256=(a.get("digest") or "").removeprefix("sha256:") or None) for a in assets]
+
+
+def download_release(repo: str, tag: str, raw_dir: Path, token: str | None = None,
+                     min_files: int = MIN_RAW_FILES, keep_archives: bool = False) -> list[dict]:
+    """Download release ``tag`` of the private data repo ``repo`` ('owner/name') into ``raw_dir`` (flat).
+
+    ``.parquet`` assets are saved as they are; archive assets are unpacked (their ticker files only). Each file is
+    checked against the sha256 digest GitHub stores for it. Skips everything if the raw folder is already complete.
+    Returns the assets used (name, size, sha256), for the run record; an empty list if the download was skipped.
+    """
+    raw_dir = Path(raw_dir)
+    if raw_ready(raw_dir, min_files):
+        print(f"raw bars already in {raw_dir} ({len(list(raw_dir.glob('*.parquet')))} files): download skipped")
+        return []
+    if not repo or PLACEHOLDER in repo or repo.count("/") != 1:
+        raise ValueError(f"set DATA_REPO to the private data repo as 'owner/name' (got {repo!r}), or put the raw "
+                         "bars in the raw folder and untick DOWNLOAD_RAW_DATA")
+    if not token:
+        raise ValueError(f"no GitHub token: in Colab add a secret named {TOKEN_NAME} (key icon in the left bar) and "
+                         f"give this notebook access, or set the {TOKEN_NAME} environment variable")
+
+    assets = [a for a in release_assets(repo, tag, token)
+              if not a["name"].startswith(".") and a["name"].endswith((".parquet",) + ARCHIVE_SUFFIXES)]
+    if not assets:
+        raise RuntimeError(f"release {tag!r} of {repo!r} has no .parquet or archive assets")
+    if not all(a["sha256"] for a in assets):
+        print("note: GitHub gave no sha256 digest for some assets, so those files are not checked")
+
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    started, total_bytes = time.time(), sum(a["size"] for a in assets)
+    print(f"{repo} @ {tag}: {len(assets)} assets, {total_bytes / 1e9:.2f} GB", flush=True)
+    for i, a in enumerate(assets):
+        name = PurePosixPath(a["name"]).name
+        is_archive = name.endswith(ARCHIVE_SUFFIXES)
+        target = raw_dir.parent / f".{raw_dir.name}_{name}" if is_archive else raw_dir / name
+        with _github_get(a["url"], token, accept="application/octet-stream") as resp:
+            _save(resp, target)
+        if a["sha256"] and _sha256(target) != a["sha256"].lower():
+            target.unlink()
+            raise ValueError(f"{name}: sha256 does not match GitHub's digest {a['sha256']}")
+        if is_archive:
+            print(f"[{i + 1}/{len(assets)}] {name}: unpacked {_extract(target, raw_dir)} ticker files", flush=True)
+            if not keep_archives:
+                target.unlink()
+        elif (i + 1) % 25 == 0 or i + 1 == len(assets):
+            print(f"[{i + 1}/{len(assets)}] files downloaded", flush=True)
+    print(f"downloaded in {time.time() - started:,.0f} s")
+    _check_raw(raw_dir, min_files)
+    return [dict(name=a["name"], size=a["size"], sha256=a["sha256"]) for a in assets]
+
+
+# ----------------------------------------------------------------------------- plain links
 def download_raw(urls: str | list, raw_dir: Path, sha256s: str | list | None = None,
                  min_files: int = MIN_RAW_FILES, keep_archives: bool = False) -> Path:
     """Download and unpack the raw bars into ``raw_dir`` (flat: ``raw_dir/<TICKER>.parquet``). Skips if present."""
@@ -127,12 +256,10 @@ def download_raw(urls: str | list, raw_dir: Path, sha256s: str | list | None = N
     for i, url in enumerate(urls):
         name = PurePosixPath(urllib.request.urlparse(url).path).name or f"part{i}.zip"
         archive = raw_dir.parent / f".{raw_dir.name}_{name}"
-        part = archive.with_name(archive.name + ".part")
         print(f"[{i + 1}/{len(urls)}] downloading {name} ...", flush=True)
         started = time.time()
-        with urllib.request.urlopen(url) as resp, open(part, "wb") as out:   # noqa: S310 (the user's own link)
-            shutil.copyfileobj(resp, out, length=1 << 20)
-        os.replace(part, archive)
+        with urllib.request.urlopen(url) as resp:   # noqa: S310 (the user's own link)
+            _save(resp, archive)
         print(f"    {archive.stat().st_size / 1e9:.2f} GB in {time.time() - started:,.0f} s")
         if sums:
             got = _sha256(archive)
@@ -146,12 +273,7 @@ def download_raw(urls: str | list, raw_dir: Path, sha256s: str | list | None = N
         if not keep_archives:
             archive.unlink()
 
-    files = sorted(raw_dir.glob("*.parquet"))
-    size = sum(f.stat().st_size for f in files) / 1e9
-    print(f"{len(files)} raw ticker files in {raw_dir} ({size:.2f} GB)")
-    if not raw_ready(raw_dir, min_files):
-        raise RuntimeError(f"expected {CALENDAR_TICKER} and at least {min_files} ticker files in {raw_dir}, "
-                           f"found {len(files)}: is an archive part missing?")
+    _check_raw(raw_dir, min_files)
     return raw_dir
 
 

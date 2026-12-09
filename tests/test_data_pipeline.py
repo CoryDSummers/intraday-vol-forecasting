@@ -156,6 +156,85 @@ def test_download_raw_refuses_placeholder_bad_hash_and_unsafe_paths(tmp_path):
     assert not (tmp_path / "evil.parquet").exists()
 
 
+class _FakeGitHub:
+    """Stands in for get_data._github_get: answers the release, asset-list and asset URLs from memory."""
+
+    def __init__(self, files: dict, digests: dict | None = None, status: int | None = None):
+        self.files, self.status = files, status                    # files: {asset name: bytes}
+        self.digests = digests if digests is not None else {
+            n: "sha256:" + hashlib.sha256(b).hexdigest() for n, b in files.items()}
+        self.calls = []
+
+    def __call__(self, url, token, accept="application/vnd.github+json"):
+        import io
+        import urllib.error
+        self.calls.append((url, token, accept))
+        if self.status:
+            raise urllib.error.HTTPError(url, self.status, "Not Found", {}, None)
+        if url.endswith("/releases/tags/v1"):
+            return io.BytesIO(json.dumps({"id": 7}).encode())
+        if "/releases/7/assets?" in url:
+            names = list(self.files)
+            page = int(url.rsplit("page=", 1)[1])
+            batch = names[(page - 1) * 100: page * 100]
+            return io.BytesIO(json.dumps([{"name": n, "url": f"https://api/asset/{n}", "size": len(self.files[n]),
+                                           "digest": self.digests.get(n)} for n in batch]).encode())
+        assert accept == "application/octet-stream"
+        return io.BytesIO(self.files[url.rsplit("/", 1)[1]])
+
+
+def test_download_release_saves_files_and_unpacks_archives(tmp_path, monkeypatch):
+    import io
+    import zipfile
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("data_5y/BBB.parquet", b"bbb")
+    files = {"SPY.parquet": b"spy", "AAA.parquet": b"aaa", "rest.zip": buf.getvalue(), "notes.txt": b"x"}
+    files |= {f"T{i:03d}.parquet": b"t" for i in range(120)}       # more than one page of assets
+    fake = _FakeGitHub(files)
+    monkeypatch.setattr(get_data, "_github_get", fake)
+    raw = tmp_path / "raw" / "data_5y"
+    used = get_data.download_release("me/data", "v1", raw, token="tok", min_files=123)
+    assert {"SPY.parquet", "AAA.parquet", "BBB.parquet", "T119.parquet"} <= {p.name for p in raw.iterdir()}
+    assert len(list(raw.glob("*.parquet"))) == 123 and not (raw / "notes.txt").exists()
+    assert not list(raw.parent.glob(".*")) and not list(raw.glob("*.part"))   # archive and .part files removed
+    assert len(used) == 123 and all(u["sha256"] for u in used)
+    assert all(token == "tok" for _, token, _ in fake.calls)
+    assert sum("page=2" in url for url, _, _ in fake.calls) == 1
+    n_calls = len(fake.calls)
+    assert get_data.download_release("me/data", "v1", raw, token="tok", min_files=123) == []   # already there
+    assert len(fake.calls) == n_calls
+
+
+def test_download_release_refuses_bad_digest_missing_token_and_no_access(tmp_path, monkeypatch):
+    raw = tmp_path / "raw"
+    monkeypatch.setattr(get_data, "_github_get", _FakeGitHub({"SPY.parquet": b"spy"}, {"SPY.parquet": "sha256:" + "0" * 64}))
+    with pytest.raises(ValueError, match="sha256"):
+        get_data.download_release("me/data", "v1", raw, token="tok", min_files=1)
+    assert not (raw / "SPY.parquet").exists()
+    with pytest.raises(ValueError, match="GITHUB_TOKEN"):
+        get_data.download_release("me/data", "v1", raw, token=None, min_files=1)
+    with pytest.raises(ValueError, match="DATA_REPO"):
+        get_data.download_release("YOUR_USER/YOUR_DATA_REPO", "v1", raw, token="tok", min_files=1)
+    monkeypatch.setattr(get_data, "_github_get", _FakeGitHub({}, status=404))
+    with pytest.raises(PermissionError, match="private repo"):
+        get_data.download_release("me/data", "v1", raw, token="tok", min_files=1)
+
+
+def test_github_get_does_not_forward_the_token_on_redirect(monkeypatch):
+    seen = []
+    monkeypatch.setattr(get_data.urllib.request, "urlopen", lambda req: seen.append(req))
+    get_data._github_get("https://api.github.com/repos/me/data/releases/assets/1", "tok", "application/octet-stream")
+    (req,) = seen
+    assert req.unredirected_hdrs.get("Authorization") == "Bearer tok"
+    assert "Authorization" not in req.headers                    # headers in req.headers are copied to redirects
+
+
+def test_github_token_reads_the_environment(monkeypatch):
+    monkeypatch.setenv("GITHUB_TOKEN", " tok \n")
+    assert get_data.github_token() == "tok"
+
+
 def test_build_processed_skips_a_current_folder(tmp_path, monkeypatch):
     raw, out = tmp_path / "raw", tmp_path / "out"
     raw.mkdir(), out.mkdir()

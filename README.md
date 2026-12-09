@@ -20,3 +20,16 @@ CS 4715 Deep Learning capstone (University of Idaho).
 ## Data
 
 No market data is committed. Massive's terms allow personal and academic use but no redistribution.
+
+The raw minute bars (`data_5y`, 150 tickers, one parquet each, ~2.5 GB) are kept as release assets in a **private**
+GitHub repo, shared only with the course grader as Massive permitted. `processing.ipynb` downloads them through the
+GitHub API (`ivol/data/get_data.py: download_release`), checks each file against GitHub's sha256, and builds
+`processed_5y` from them.
+
+**Grader access**
+1. Accept the invitation to the private data repo.
+2. Create a GitHub token that can read it: a classic token with the `repo` scope (GitHub → Settings → Developer
+   settings → Personal access tokens).
+3. In Colab, open the key icon in the left bar, add a secret named `GITHUB_TOKEN` holding the token, and turn on
+   notebook access. Outside Colab, set the `GITHUB_TOKEN` environment variable instead.
+4. Run `processing.ipynb`. `DATA_REPO` and `DATA_RELEASE_TAG` in the parameters cell already name the data release.
