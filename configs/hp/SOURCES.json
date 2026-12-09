@@ -1,0 +1,69 @@
+{
+ "copied": "2026-12-06",
+ "source_root": "Google Drive MyDrive/DeepLearning/runs (exploration-phase Colab outputs)",
+ "note": "Stored settings of the headline networks (PREREGISTRATION.md \u00a72: no new tuning) and the reference for ptcn_dense's reproduction check. runs/reference/ is git-ignored (*.parquet; the targets derive from Massive data, which may not be redistributed); its hashes are recorded here so the files used can be checked.",
+ "checks": [
+  "hp_used_ptcn_dense == best_hp_ptcn + w_aux 1.0",
+  "best_hp_tcnattn (added Dec 8): the full 20-trial study (10 complete, 10 pruned); best_hp == the best COMPLETE trial (#3, 0.128759) of optuna_trials_tcnattn_L390_hard_ce.csv; not the 2-trial smoke copy in exploration/BasicAltArch/smoke_out",
+  "hp_used_wx2_dense == best_hp_wx2 + xattn True + band_mu/band_sd (== band_scaler.json) + w_aux 1.0; matches archive/colab_runs wavelet summary",
+  "reference forecasts: 5 seeds x F3-F5, 149 tickers, 4,415,615 rows, no duplicates; stock QLIKE by seed [0.13317, 0.13304, 0.13317, 0.13359, 0.13346], mean 0.13329, recomputed from har_F*.parquet y == mr_mamba3_summary.json"
+ ],
+ "files": {
+  "configs/hp/best_hp_ptcn_L390_hard_ce.json": {
+   "source": "basic_attn_tcn2/best_hp_ptcn_L390_hard_ce.json",
+   "bytes": 270,
+   "sha256": "1cf51a5347f28e8eccebb88fab9837351d11b1108be881fc743d1c43d54ec7fe"
+  },
+  "configs/hp/hp_used_ptcn_dense_L390_hard_ce.json": {
+   "source": "basic_mr_mamba3/hp_used_ptcn_dense_L390_hard_ce.json",
+   "bytes": 291,
+   "sha256": "d57441b8a419c7b351d9fe61392aca108094cc6575b3154033ffb9e5f1e37bfa"
+  },
+  "configs/hp/best_hp_mscale_L390_hard_ce.json": {
+   "source": "basic_alt_arch/best_hp_mscale_L390_hard_ce.json",
+   "bytes": 292,
+   "sha256": "4e777b0dd63efb24a68e68789afb235c7f2aece29942cc3f7c9ef33ba216b49f"
+  },
+  "configs/hp/best_hp_tcnattn_L390_hard_ce.json": {
+   "source": "basic_alt_arch/best_hp_tcnattn_L390_hard_ce.json",
+   "copied": "2026-12-08",
+   "bytes": 351,
+   "sha256": "17ace307db1b5e54a51cc0f006577bac23c988ed591e015a032813c37fd3f265"
+  },
+  "configs/hp/best_hp_wx2_L390_hard_ce.json": {
+   "source": "basic_wavelet_xattn/best_hp_wx2_L390_hard_ce.json",
+   "bytes": 295,
+   "sha256": "635155ba3e76e6e8fe29bda2e8ca027cd39e0a773eea6f287e5a6112595ce572"
+  },
+  "configs/hp/hp_used_wx2_dense_L390_hard_ce.json": {
+   "source": "basic_wavelet_xattn/hp_used_wx2_dense_L390_hard_ce.json",
+   "bytes": 1116,
+   "sha256": "79ee84b1e65663142832a9ec784981d375d182ff85bda04d7fb4e9dc69b6f6f5"
+  },
+  "configs/hp/band_scaler.json": {
+   "source": "basic_wavelet_xattn/band_scaler.json",
+   "bytes": 691,
+   "sha256": "361c5e89a3e0b16f399dd715f30d19ac7fb3977fd9680b42d017d5f6ceecc650"
+  },
+  "runs/reference/forecasts_basic_ptcn_dense_L390_hard_ce_ema.parquet": {
+   "source": "basic_mr_mamba3/forecasts_basic_ptcn_dense_L390_hard_ce_ema.parquet",
+   "bytes": 25889081,
+   "sha256": "4a739f7ce2640ad9f3151fb6613794f1e8f9b61b216ced033328b6c05d74b91e"
+  },
+  "runs/reference/har_F3.parquet": {
+   "source": "basic_mr_mamba3/preds/har_F3.parquet",
+   "bytes": 17218704,
+   "sha256": "5ed6c7684de6cfcf2fd131ec97f6cab7a7f421126135d7a05bdecbaef85c3d3a"
+  },
+  "runs/reference/har_F4.parquet": {
+   "source": "basic_mr_mamba3/preds/har_F4.parquet",
+   "bytes": 17676309,
+   "sha256": "384e456d1edfd740485328408f9d3095d3d026e96de51b995112a44a87cb652d"
+  },
+  "runs/reference/har_F5.parquet": {
+   "source": "basic_mr_mamba3/preds/har_F5.parquet",
+   "bytes": 27813642,
+   "sha256": "08aa2c9b4903f5d021d8fdf19b82d481f33e2a07b2772892c1438223536e867d"
+  }
+ }
+}

@@ -1,0 +1,71 @@
+{
+  "_status": "Dev only (F3-F5): HAR model forms with the information held fixed (Dec 9, 2026). Stocks only, because har_d_tk is fit and forecast for stocks only. Descriptive (secondary) comparisons.",
+  "folds": [
+    "F3",
+    "F4",
+    "F5"
+  ],
+  "loss": "qlike",
+  "groups": [
+    "stock"
+  ],
+  "models": [
+    "har_d",
+    "har_d_qml",
+    "harq_d",
+    "st_har_d",
+    "har_d_tk",
+    "har_d_level",
+    "har_d_ce",
+    "har_d_ce_qml",
+    "harq_ce",
+    "st_har_ce"
+  ],
+  "primary": [],
+  "secondary": [
+    {
+      "a": "har_d_qml",
+      "b": "har_d",
+      "group": "stock"
+    },
+    {
+      "a": "harq_d",
+      "b": "har_d",
+      "group": "stock"
+    },
+    {
+      "a": "st_har_d",
+      "b": "har_d",
+      "group": "stock"
+    },
+    {
+      "a": "har_d_tk",
+      "b": "har_d",
+      "group": "stock"
+    },
+    {
+      "a": "har_d_level",
+      "b": "har_d",
+      "group": "stock"
+    },
+    {
+      "a": "har_d_ce_qml",
+      "b": "har_d_ce",
+      "group": "stock"
+    },
+    {
+      "a": "harq_ce",
+      "b": "har_d_ce",
+      "group": "stock"
+    },
+    {
+      "a": "st_har_ce",
+      "b": "har_d_ce",
+      "group": "stock"
+    }
+  ],
+  "alpha": 0.05,
+  "mcs_groups": [],
+  "n_boot": 2000,
+  "seed": 0
+}

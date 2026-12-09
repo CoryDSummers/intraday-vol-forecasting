@@ -1,0 +1,13 @@
+{
+  "best_hp": {
+    "lr": 0.0010263342052488807,
+    "dropout": 0.12413358341595668,
+    "weight_decay": 0.0074862579169428555,
+    "head_hidden": 128,
+    "batch_size": 512,
+    "hidden": 32,
+    "kernel": 5
+  },
+  "best_value": 0.12964412569999695,
+  "n_trials": 20
+}

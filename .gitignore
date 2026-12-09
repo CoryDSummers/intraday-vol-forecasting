@@ -1,0 +1,32 @@
+# --- environment / caches ---
+venv/
+.venv/
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# --- secrets (never commit) ---
+*_key.txt
+*.env
+
+# --- data: Massive's terms forbid redistribution, so the repo ships download scripts only ---
+# On the development machine these are symlinks to the project's data folders (no trailing slash: a symlink is a file).
+/data_5y
+/processed
+/external_data
+/sealed
+/runs
+processed_*/
+
+# --- large or binary artifacts (forecast stores, checkpoints, archives) ---
+*.parquet
+# public SEC EDGAR earnings events (not Massive data), needed by processing.ipynb
+!configs/earnings_edgar.parquet
+*.npy
+*.npz
+*.pt
+*.h5
+*.zip
+*.tar.gz
+*.part
+*.pdf

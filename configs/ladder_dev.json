@@ -1,0 +1,168 @@
+{
+  "_status": "Dev only (F3-F5): information ladder + drop-one check (Dec 9, 2026; models/har.py docstring). Every comparison is descriptive (secondary); no primaries, no Holm. Networks are added once the dev-pass store exists.",
+  "folds": [
+    "F3",
+    "F4",
+    "F5"
+  ],
+  "loss": "qlike",
+  "groups": [
+    "stock",
+    "heldout9",
+    "etf_other"
+  ],
+  "models": [
+    "har_lags",
+    "har_lags_d",
+    "har_d",
+    "har_d_cal",
+    "har_d_ce",
+    "har_d_ce_v",
+    "har_v_noD",
+    "har_v_nospy",
+    "har_v_nocal",
+    "har_v_noe"
+  ],
+  "primary": [],
+  "secondary": [
+    {
+      "a": "har_lags_d",
+      "b": "har_lags",
+      "group": "stock"
+    },
+    {
+      "a": "har_d",
+      "b": "har_lags_d",
+      "group": "stock"
+    },
+    {
+      "a": "har_d_cal",
+      "b": "har_d",
+      "group": "stock"
+    },
+    {
+      "a": "har_d_ce",
+      "b": "har_d_cal",
+      "group": "stock"
+    },
+    {
+      "a": "har_d_ce_v",
+      "b": "har_d_ce",
+      "group": "stock"
+    },
+    {
+      "a": "har_lags_d",
+      "b": "har_lags",
+      "group": "heldout9"
+    },
+    {
+      "a": "har_d",
+      "b": "har_lags_d",
+      "group": "heldout9"
+    },
+    {
+      "a": "har_d_cal",
+      "b": "har_d",
+      "group": "heldout9"
+    },
+    {
+      "a": "har_d_ce",
+      "b": "har_d_cal",
+      "group": "heldout9"
+    },
+    {
+      "a": "har_d_ce_v",
+      "b": "har_d_ce",
+      "group": "heldout9"
+    },
+    {
+      "a": "har_lags_d",
+      "b": "har_lags",
+      "group": "etf_other"
+    },
+    {
+      "a": "har_d",
+      "b": "har_lags_d",
+      "group": "etf_other"
+    },
+    {
+      "a": "har_d_cal",
+      "b": "har_d",
+      "group": "etf_other"
+    },
+    {
+      "a": "har_d_ce",
+      "b": "har_d_cal",
+      "group": "etf_other"
+    },
+    {
+      "a": "har_d_ce_v",
+      "b": "har_d_ce",
+      "group": "etf_other"
+    },
+    {
+      "a": "har_v_noD",
+      "b": "har_d_ce_v",
+      "group": "stock"
+    },
+    {
+      "a": "har_v_nospy",
+      "b": "har_d_ce_v",
+      "group": "stock"
+    },
+    {
+      "a": "har_v_nocal",
+      "b": "har_d_ce_v",
+      "group": "stock"
+    },
+    {
+      "a": "har_v_noe",
+      "b": "har_d_ce_v",
+      "group": "stock"
+    },
+    {
+      "a": "har_v_noD",
+      "b": "har_d_ce_v",
+      "group": "heldout9"
+    },
+    {
+      "a": "har_v_nospy",
+      "b": "har_d_ce_v",
+      "group": "heldout9"
+    },
+    {
+      "a": "har_v_nocal",
+      "b": "har_d_ce_v",
+      "group": "heldout9"
+    },
+    {
+      "a": "har_v_noe",
+      "b": "har_d_ce_v",
+      "group": "heldout9"
+    },
+    {
+      "a": "har_v_noD",
+      "b": "har_d_ce_v",
+      "group": "etf_other"
+    },
+    {
+      "a": "har_v_nospy",
+      "b": "har_d_ce_v",
+      "group": "etf_other"
+    },
+    {
+      "a": "har_v_nocal",
+      "b": "har_d_ce_v",
+      "group": "etf_other"
+    },
+    {
+      "a": "har_v_noe",
+      "b": "har_d_ce_v",
+      "group": "etf_other"
+    }
+  ],
+  "alpha": 0.05,
+  "mcs_groups": [],
+  "n_boot": 2000,
+  "seed": 0
+}

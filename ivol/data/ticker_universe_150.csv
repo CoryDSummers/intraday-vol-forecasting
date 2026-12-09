@@ -1,0 +1,151 @@
+ticker,massive_symbol,name,asset_type,role,sector,sector_etf
+SPY,SPY,SPDR S&P 500 ETF,ETF,traded,Broad market,
+QQQ,QQQ,Invesco QQQ (Nasdaq-100),ETF,traded,Broad market,
+IWM,IWM,iShares Russell 2000 ETF,ETF,traded,Broad market,
+DIA,DIA,SPDR Dow Jones Industrial Average ETF,ETF,traded,Broad market,
+XLF,XLF,Financial Select Sector SPDR,ETF,traded,Financials,
+XLE,XLE,Energy Select Sector SPDR,ETF,traded,Energy,
+XLK,XLK,Technology Select Sector SPDR,ETF,traded,Information Technology,
+XLV,XLV,Health Care Select Sector SPDR,ETF,traded,Health Care,
+SMH,SMH,VanEck Semiconductor ETF,ETF,traded,Information Technology,
+XLU,XLU,Utilities Select Sector SPDR,ETF,traded,Utilities,
+AAPL,AAPL,Apple,Stock,traded,Information Technology,XLK
+MSFT,MSFT,Microsoft,Stock,traded,Information Technology,XLK
+NVDA,NVDA,NVIDIA,Stock,traded,Information Technology,XLK
+AVGO,AVGO,Broadcom,Stock,traded,Information Technology,XLK
+AMD,AMD,Advanced Micro Devices,Stock,traded,Information Technology,XLK
+ORCL,ORCL,Oracle,Stock,traded,Information Technology,XLK
+CRM,CRM,Salesforce,Stock,traded,Information Technology,XLK
+ADBE,ADBE,Adobe,Stock,traded,Information Technology,XLK
+INTC,INTC,Intel,Stock,traded,Information Technology,XLK
+QCOM,QCOM,Qualcomm,Stock,traded,Information Technology,XLK
+MU,MU,Micron Technology,Stock,traded,Information Technology,XLK
+AMAT,AMAT,Applied Materials,Stock,traded,Information Technology,XLK
+LRCX,LRCX,Lam Research,Stock,traded,Information Technology,XLK
+ADI,ADI,Analog Devices,Stock,traded,Information Technology,XLK
+TXN,TXN,Texas Instruments,Stock,traded,Information Technology,XLK
+MRVL,MRVL,Marvell Technology,Stock,traded,Information Technology,XLK
+PANW,PANW,Palo Alto Networks,Stock,traded,Information Technology,XLK
+CRWD,CRWD,CrowdStrike,Stock,traded,Information Technology,XLK
+NOW,NOW,ServiceNow,Stock,traded,Information Technology,XLK
+CSCO,CSCO,Cisco Systems,Stock,traded,Information Technology,XLK
+IBM,IBM,IBM,Stock,traded,Information Technology,XLK
+ANET,ANET,Arista Networks,Stock,traded,Information Technology,XLK
+PLTR,PLTR,Palantir Technologies,Stock,traded,Information Technology,XLK
+INTU,INTU,Intuit,Stock,traded,Information Technology,XLK
+GOOGL,GOOGL,Alphabet (Class A),Stock,traded,Communication Services,XLC
+META,META,Meta Platforms,Stock,traded,Communication Services,XLC
+NFLX,NFLX,Netflix,Stock,traded,Communication Services,XLC
+DIS,DIS,Walt Disney,Stock,traded,Communication Services,XLC
+T,T,AT&T,Stock,traded,Communication Services,XLC
+VZ,VZ,Verizon,Stock,traded,Communication Services,XLC
+CMCSA,CMCSA,Comcast,Stock,traded,Communication Services,XLC
+AMZN,AMZN,Amazon,Stock,traded,Consumer Discretionary,XLY
+TSLA,TSLA,Tesla,Stock,traded,Consumer Discretionary,XLY
+HD,HD,Home Depot,Stock,traded,Consumer Discretionary,XLY
+LOW,LOW,Lowe's,Stock,traded,Consumer Discretionary,XLY
+MCD,MCD,McDonald's,Stock,traded,Consumer Discretionary,XLY
+SBUX,SBUX,Starbucks,Stock,traded,Consumer Discretionary,XLY
+NKE,NKE,Nike,Stock,traded,Consumer Discretionary,XLY
+EBAY,EBAY,eBay,Stock,traded,Consumer Discretionary,XLY
+UBER,UBER,Uber Technologies,Stock,traded,Consumer Discretionary,XLY
+ABNB,ABNB,Airbnb,Stock,traded,Consumer Discretionary,XLY
+GM,GM,General Motors,Stock,traded,Consumer Discretionary,XLY
+WMT,WMT,Walmart,Stock,traded,Consumer Staples,XLP
+COST,COST,Costco,Stock,traded,Consumer Staples,XLP
+PG,PG,Procter & Gamble,Stock,traded,Consumer Staples,XLP
+KO,KO,Coca-Cola,Stock,traded,Consumer Staples,XLP
+PEP,PEP,PepsiCo,Stock,traded,Consumer Staples,XLP
+TGT,TGT,Target,Stock,traded,Consumer Staples,XLP
+JPM,JPM,JPMorgan Chase,Stock,traded,Financials,XLF
+BAC,BAC,Bank of America,Stock,traded,Financials,XLF
+WFC,WFC,Wells Fargo,Stock,traded,Financials,XLF
+C,C,Citigroup,Stock,traded,Financials,XLF
+GS,GS,Goldman Sachs,Stock,traded,Financials,XLF
+MS,MS,Morgan Stanley,Stock,traded,Financials,XLF
+SCHW,SCHW,Charles Schwab,Stock,traded,Financials,XLF
+KKR,KKR,KKR & Co.,Stock,traded,Financials,XLF
+AXP,AXP,American Express,Stock,traded,Financials,XLF
+V,V,Visa,Stock,traded,Financials,XLF
+MA,MA,Mastercard,Stock,traded,Financials,XLF
+PYPL,PYPL,PayPal,Stock,traded,Financials,XLF
+COF,COF,Capital One,Stock,traded,Financials,XLF
+COIN,COIN,Coinbase,Stock,traded,Financials,XLF
+LLY,LLY,Eli Lilly,Stock,traded,Health Care,XLV
+UNH,UNH,UnitedHealth Group,Stock,traded,Health Care,XLV
+JNJ,JNJ,Johnson & Johnson,Stock,traded,Health Care,XLV
+ABBV,ABBV,AbbVie,Stock,traded,Health Care,XLV
+MRK,MRK,Merck,Stock,traded,Health Care,XLV
+PFE,PFE,Pfizer,Stock,traded,Health Care,XLV
+AMGN,AMGN,Amgen,Stock,traded,Health Care,XLV
+GILD,GILD,Gilead Sciences,Stock,traded,Health Care,XLV
+BMY,BMY,Bristol-Myers Squibb,Stock,traded,Health Care,XLV
+TMO,TMO,Thermo Fisher Scientific,Stock,traded,Health Care,XLV
+ISRG,ISRG,Intuitive Surgical,Stock,traded,Health Care,XLV
+ABT,ABT,Abbott Laboratories,Stock,traded,Health Care,XLV
+CVS,CVS,CVS Health,Stock,traded,Health Care,XLV
+XOM,XOM,Exxon Mobil,Stock,traded,Energy,XLE
+CVX,CVX,Chevron,Stock,traded,Energy,XLE
+COP,COP,ConocoPhillips,Stock,traded,Energy,XLE
+OXY,OXY,Occidental Petroleum,Stock,traded,Energy,XLE
+SLB,SLB,SLB (Schlumberger),Stock,traded,Energy,XLE
+BA,BA,Boeing,Stock,traded,Industrials,XLI
+CAT,CAT,Caterpillar,Stock,traded,Industrials,XLI
+GE,GE,GE Aerospace,Stock,traded,Industrials,XLI
+DE,DE,Deere,Stock,traded,Industrials,XLI
+UPS,UPS,United Parcel Service,Stock,traded,Industrials,XLI
+LMT,LMT,Lockheed Martin,Stock,traded,Industrials,XLI
+RTX,RTX,RTX,Stock,traded,Industrials,XLI
+UNP,UNP,Union Pacific,Stock,traded,Industrials,XLI
+NEE,NEE,NextEra Energy,Stock,traded,Utilities,XLU
+FCX,FCX,Freeport-McMoRan,Stock,traded,Materials,XLB
+TMUS,TMUS,T-Mobile US,Stock,traded,Communication Services,XLC
+TJX,TJX,TJX Companies,Stock,traded,Consumer Discretionary,XLY
+F,F,Ford Motor,Stock,traded,Consumer Discretionary,XLY
+MAR,MAR,Marriott International,Stock,traded,Consumer Discretionary,XLY
+MDLZ,MDLZ,Mondelez International,Stock,traded,Consumer Staples,XLP
+PM,PM,Philip Morris International,Stock,traded,Consumer Staples,XLP
+MO,MO,Altria,Stock,traded,Consumer Staples,XLP
+CL,CL,Colgate-Palmolive,Stock,traded,Consumer Staples,XLP
+SPGI,SPGI,S&P Global,Stock,traded,Financials,XLF
+PGR,PGR,Progressive,Stock,traded,Financials,XLF
+CB,CB,Chubb,Stock,traded,Financials,XLF
+BX,BX,Blackstone,Stock,traded,Financials,XLF
+USB,USB,U.S. Bancorp,Stock,traded,Financials,XLF
+ZTS,ZTS,Zoetis,Stock,traded,Health Care,XLV
+MDT,MDT,Medtronic,Stock,traded,Health Care,XLV
+SYK,SYK,Stryker,Stock,traded,Health Care,XLV
+VRTX,VRTX,Vertex Pharmaceuticals,Stock,traded,Health Care,XLV
+BSX,BSX,Boston Scientific,Stock,traded,Health Care,XLV
+EOG,EOG,EOG Resources,Stock,traded,Energy,XLE
+MPC,MPC,Marathon Petroleum,Stock,traded,Energy,XLE
+PSX,PSX,Phillips 66,Stock,traded,Energy,XLE
+KMI,KMI,Kinder Morgan,Stock,traded,Energy,XLE
+ETN,ETN,Eaton,Stock,traded,Industrials,XLI
+CSX,CSX,CSX,Stock,traded,Industrials,XLI
+FDX,FDX,FedEx,Stock,traded,Industrials,XLI
+DAL,DAL,Delta Air Lines,Stock,traded,Industrials,XLI
+EMR,EMR,Emerson Electric,Stock,traded,Industrials,XLI
+DUK,DUK,Duke Energy,Stock,traded,Utilities,XLU
+SO,SO,Southern Company,Stock,traded,Utilities,XLU
+AEP,AEP,American Electric Power,Stock,traded,Utilities,XLU
+SRE,SRE,Sempra,Stock,traded,Utilities,XLU
+LIN,LIN,Linde,Stock,traded,Materials,XLB
+SHW,SHW,Sherwin-Williams,Stock,traded,Materials,XLB
+NEM,NEM,Newmont,Stock,traded,Materials,XLB
+NUE,NUE,Nucor,Stock,traded,Materials,XLB
+PLD,PLD,Prologis,Stock,traded,Real Estate,XLRE
+AMT,AMT,American Tower,Stock,traded,Real Estate,XLRE
+VICI,VICI,VICI Properties,Stock,traded,Real Estate,XLRE
+O,O,Realty Income,Stock,traded,Real Estate,XLRE
+XLI,XLI,Industrial Select Sector SPDR,ETF,context,Industrials,
+XLY,XLY,Consumer Discretionary Select Sector SPDR,ETF,context,Consumer Discretionary,
+XLP,XLP,Consumer Staples Select Sector SPDR,ETF,context,Consumer Staples,
+XLC,XLC,Communication Services Select Sector SPDR,ETF,context,Communication Services,
+XLB,XLB,Materials Select Sector SPDR,ETF,context,Materials,
+XLRE,XLRE,Real Estate Select Sector SPDR,ETF,context,Real Estate,
+TLT,TLT,iShares 20+ Year Treasury Bond ETF,ETF,context,Rates,
+GLD,GLD,SPDR Gold Shares,ETF,context,Commodities,
+HYG,HYG,iShares iBoxx High Yield Corporate Bond ETF,ETF,context,Credit,
+EFA,EFA,iShares MSCI EAFE ETF,ETF,context,International equity,
+VIXY,VIXY,ProShares VIX Short-Term Futures ETF,ETF,context,Volatility,
