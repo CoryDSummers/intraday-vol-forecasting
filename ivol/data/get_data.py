@@ -186,11 +186,11 @@ def release_assets(repo: str, tag: str, token: str | None) -> list[dict]:
     return [dict(name=a["name"], url=a["url"], size=a["size"],
                  sha256=(a.get("digest") or "").removeprefix("sha256:") or None) for a in assets]
 
-
 def download_release(repo: str, tag: str, raw_dir: Path, token: str | None = None,
                      min_files: int = MIN_RAW_FILES, keep_archives: bool = False) -> list[dict]:
-    """Download release ``tag`` of the private data repo ``repo`` ('owner/name') into ``raw_dir`` (flat).
+    """Download release ``tag`` of the data repo ``repo`` ('owner/name') into ``raw_dir`` (flat).
 
+    Works for public repos without a token; a token is only needed for private repos (or higher rate limits).
     ``.parquet`` assets are saved as they are; archive assets are unpacked (their ticker files only). Each file is
     checked against the sha256 digest GitHub stores for it. Skips everything if the raw folder is already complete.
     Returns the assets used (name, size, sha256), for the run record; an empty list if the download was skipped.
@@ -200,11 +200,11 @@ def download_release(repo: str, tag: str, raw_dir: Path, token: str | None = Non
         print(f"raw bars already in {raw_dir} ({len(list(raw_dir.glob('*.parquet')))} files): download skipped")
         return []
     if not repo or PLACEHOLDER in repo or repo.count("/") != 1:
-        raise ValueError(f"set DATA_REPO to the private data repo as 'owner/name' (got {repo!r}), or put the raw "
+        raise ValueError(f"set DATA_REPO to the data repo as 'owner/name' (got {repo!r}), or put the raw "
                          "bars in the raw folder and untick DOWNLOAD_RAW_DATA")
-    if not token:
-        raise ValueError(f"no GitHub token: in Colab add a secret named {TOKEN_NAME} (key icon in the left bar) and "
-                         f"give this notebook access, or set the {TOKEN_NAME} environment variable")
+    token = token or None                                                    # CHANGED: no token is fine
+    if token is None:
+        print("no GitHub token: using anonymous access (public repos only)")  # CHANGED
 
     assets = [a for a in release_assets(repo, tag, token)
               if not a["name"].startswith(".") and a["name"].endswith((".parquet",) + ARCHIVE_SUFFIXES)]
@@ -220,7 +220,11 @@ def download_release(repo: str, tag: str, raw_dir: Path, token: str | None = Non
         name = PurePosixPath(a["name"]).name
         is_archive = name.endswith(ARCHIVE_SUFFIXES)
         target = raw_dir.parent / f".{raw_dir.name}_{name}" if is_archive else raw_dir / name
-        with _github_get(a["url"], token, accept="application/octet-stream") as resp:
+        if token:                                                            # CHANGED
+            resp_cm = _github_get(a["url"], token, accept="application/octet-stream")
+        else:                                                                # public download link, no API call
+            resp_cm = _github_get(a["browser_download_url"], None, accept="application/octet-stream")
+        with resp_cm as resp:
             _save(resp, target)
         if a["sha256"] and _sha256(target) != a["sha256"].lower():
             target.unlink()
@@ -234,7 +238,6 @@ def download_release(repo: str, tag: str, raw_dir: Path, token: str | None = Non
     print(f"downloaded in {time.time() - started:,.0f} s")
     _check_raw(raw_dir, min_files)
     return [dict(name=a["name"], size=a["size"], sha256=a["sha256"]) for a in assets]
-
 
 # ----------------------------------------------------------------------------- plain links
 def download_raw(urls: str | list, raw_dir: Path, sha256s: str | list | None = None,
