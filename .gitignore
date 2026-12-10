@@ -22,6 +22,7 @@ processed_*/
 *.parquet
 # public SEC EDGAR earnings events (not Massive data), needed by processing.ipynb
 !configs/earnings_edgar.parquet
+!configs/earnings_edgar_f6.parquet
 *.npy
 *.npz
 *.pt
