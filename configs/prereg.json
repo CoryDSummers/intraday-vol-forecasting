@@ -1,22 +1,21 @@
 {
-  "_status": "DRAFT, not binding until PREREGISTRATION.md is committed with its SHA. Primary network = hybrid (Cory's models/hybrid.py; Cory, Nov 24). The scorer fails if hybrid is missing from the store, so it can't be scored without it.",
+  "_status": "Frozen with PREREGISTRATION.md (Dec 10, 2026). Primary network = ptcn_dense (MVP, Cory, Dec 9; replaces the unwritten hybrid). Every model listed must be in the store or the scorer stops.",
   "_ladder": "Information ladder (PREREGISTRATION.md §4a, added Dec 9, 2026): har_lags -> har_lags_d -> har_d -> har_d_cal -> har_d_ce -> har_d_ce_v -> ptcn -> ptcn_dense. Each step is a secondary comparison.",
   "folds": ["F6"],
   "loss": "qlike",
   "groups": ["stock", "heldout9", "etf_other"],
-  "models": ["har_lags", "har_lags_d", "har_d_cal", "har_d", "har_d_ce", "har_d_ce_v", "ptcn", "ptcn_dense", "mscale", "wx2_dense", "hybrid"],
+  "models": ["har_lags", "har_lags_d", "har_d", "har_d_cal", "har_d_ce", "har_d_ce_v", "ptcn", "ptcn_dense"],
   "primary": [
-    {"a": "hybrid", "b": "har_d_ce", "group": "stock"},
-    {"a": "hybrid", "b": "har_d", "group": "stock"}
+    {"a": "ptcn_dense", "b": "har_d_ce", "group": "stock"},
+    {"a": "ptcn_dense", "b": "har_d", "group": "stock"}
   ],
   "secondary": [
+    {"a": "ptcn_dense", "b": "har_d_ce_v", "group": "stock"},
+    {"a": "ptcn_dense", "b": "har_d_ce", "group": "heldout9"},
+    {"a": "ptcn_dense", "b": "har_d_ce", "group": "etf_other"},
     {"a": "ptcn", "b": "har_d_ce", "group": "stock"},
-    {"a": "ptcn_dense", "b": "har_d_ce", "group": "stock"},
-    {"a": "mscale", "b": "har_d_ce", "group": "stock"},
-    {"a": "wx2_dense", "b": "har_d_ce", "group": "stock"},
-    {"a": "hybrid", "b": "har_d_ce_v", "group": "stock"},
-    {"a": "hybrid", "b": "har_d_ce", "group": "heldout9"},
-    {"a": "hybrid", "b": "har_d_ce", "group": "etf_other"},
+    {"a": "ptcn", "b": "har_d_ce_v", "group": "stock"},
+    {"a": "ptcn_dense", "b": "ptcn", "group": "stock"},
     {"a": "har_lags_d", "b": "har_lags", "group": "stock"},
     {"a": "har_d", "b": "har_lags_d", "group": "stock"},
     {"a": "har_d_cal", "b": "har_d", "group": "stock"},
@@ -26,13 +25,11 @@
     {"a": "har_d", "b": "har_lags_d", "group": "heldout9"},
     {"a": "har_d_cal", "b": "har_d", "group": "heldout9"},
     {"a": "har_d_ce", "b": "har_d_cal", "group": "heldout9"},
-    {"a": "har_d_ce_v", "b": "har_d_ce", "group": "heldout9"},
-    {"a": "ptcn", "b": "har_d_ce_v", "group": "stock"},
-    {"a": "ptcn_dense", "b": "ptcn", "group": "stock"}
+    {"a": "har_d_ce_v", "b": "har_d_ce", "group": "heldout9"}
   ],
   "alpha": 0.05,
   "mcs_groups": ["stock"],
-  "mcs_alpha": 0.10,
+  "mcs_alpha": 0.1,
   "mcs_block": 5,
   "n_boot": 2000,
   "seed": 0

@@ -7,7 +7,6 @@ as configs/prereg.json.
     ptcn_dense  Cory's own (ivol/models/ptcn_dense.py)       primary network
     ptcn        exploration code, unchanged                       control
     mscale      exploration code, unchanged                       passed its adoption rule
-    wx2_dense   exploration code, unchanged                       passed; best on dev
     tcnattn     exploration code, unchanged                       secondary, descriptive: did not pass its rule;
                                                                   TCN -> attention, the comparison for the
                                                                   dropped TCN -> Mamba-3 design (added Dec 8)
@@ -33,7 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 # trainer: the training loop each model uses (module path, function name).
-# window_extra: minutes of input in front of the lookback (wx2 reads lookback + 63 for its wavelet pre-roll).
+# window_extra: extra minutes of input a model reads in front of the lookback (0 for every model here).
 # cost: rough GPU cost per epoch relative to ptcn (from the exploration timings), for scheduling only.
 MODEL_SPECS: dict[str, dict] = {
     "ptcn_dense": dict(
@@ -62,15 +61,6 @@ MODEL_SPECS: dict[str, dict] = {
         trainer=("ivol.exploration.BasicMRMamba3.mr_pipeline", "train_mr"),
         window_extra=0,
         cost=6.0,
-    ),
-    "wx2_dense": dict(
-        source="exploration",
-        build=("ivol.exploration.BasicWaveletXAttn.wx_pipeline", "build_model", "wx2"),
-        hp_file="configs/hp/hp_used_wx2_dense_L390_hard_ce.json",  # wx2's settings + xattn, bands, w_aux 1.0
-        hp_override=dict(),
-        trainer=("ivol.exploration.BasicWaveletXAttn.wx_pipeline", "train_wx"),
-        window_extra=63,
-        cost=None,                                                 # TODO: fill in from the wx timing_alone table
     ),
     "tcnattn": dict(
         source="exploration",
@@ -163,7 +153,7 @@ def window(name: str, lookback: int) -> int:
 def use_registry_in_train_mr() -> None:
     """Make mr_pipeline.train_mr and mr_pipeline.load_model build models by their registry names.
 
-    The comparators' entries call alt_arch / wx_pipeline builders directly, never mr_pipeline.build_model,
+    The comparators' entries call alt_arch builders directly, never mr_pipeline.build_model,
     so replacing it here can't recurse. Safe to call more than once.
     """
     mp = importlib.import_module("ivol.exploration.BasicMRMamba3.mr_pipeline")
