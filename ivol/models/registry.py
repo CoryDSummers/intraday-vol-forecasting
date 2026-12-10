@@ -11,6 +11,7 @@ as configs/prereg.json.
     tcnattn     exploration code, unchanged                       secondary, descriptive: did not pass its rule;
                                                                   TCN -> attention, the comparison for the
                                                                   dropped TCN -> Mamba-3 design (added Dec 8)
+    pd_lags ... pd_ce  ptcn_dense with fewer inputs              dev-only information ladder (LADDER_RUNGS)
 
 The comparators are imported, not rewritten, so the frozen models are exactly the code that produced the dev
 results. HAR baselines (har_d, har_d_ce, har_d_ce_v) need no GPU: eval/run_har.py fits them.
@@ -81,6 +82,55 @@ MODEL_SPECS: dict[str, dict] = {
         cost=None,                                                 # TODO: time one epoch in the smoke test
     ),
 }
+
+
+# ------------------------------------------------------------------------------------- network information ladder
+# Dev-only ablation (Dec 9, Cory's decision; not pre-registered, not scored on F6). ptcn_dense retrained with the
+# information blocks added one at a time, in the HAR ladder's order (PREREGISTRATION.md §4a):
+#
+#   rung         residual base   adds over the rung below                       HAR rung it mirrors
+#   pd_lags      har_lags        own minute window (no volume) + own RV lags    har_lags
+#   pd_lags_d    har_lags_d      + D                                            har_lags_d
+#   pd_spy       har_d           + SPY lags and SPY price channels              har_d
+#   pd_cal       har_d_cal       + 6 calendar flags                             har_d_cal
+#   pd_ce        har_d_ce        + 4 earnings flags                             har_d_ce
+#   ptcn_dense   har_d_ce        + volume channels (stock and SPY)              har_d_ce_v
+#
+# Every rung is exactly ptcn_dense (same class, settings file and trainer); only its inputs differ. The worker
+# (ivol/train/worker.py apply_rung) zeroes the dropped minute channels and context columns (0 = the training mean of a
+# standardized column; 0 = "off" for a flag) and swaps in the rung's residual base, which the notebook fits per fold on
+# training rows (cell dp03harf). The base has to change with the rung: har_d_ce's base already carries D, SPY, the
+# calendar and the earnings flags, so keeping it would hand the removed information back to the network.
+# Never dropped: ret_vol, filled, new_day (the dense targets read them) and the time-of-day channels.
+FULL_BASE = "har_d_ce"                      # the base cached as fold[split]['base'] (BASE_COLUMN har_d_ce_base)
+VOLUME_CHANNELS = ["rel_log_volume", "spy_rel_log_volume"]
+SPY_PRICE_CHANNELS = ["spy_ret_vol", "spy_abs_ret_vol", "spy_range_vol", "spy_gap_vol"]
+SPY_LAG_COLUMNS = ["spy_b", "spy_d", "spy_w", "spy_m"]
+CALENDAR_FLAGS = ["C_opex", "C_triple", "C_monthend", "C_russell", "C_fomc1359", "C_fomc1429"]
+EARNINGS_FLAGS = ["E_open", "E_1000", "E_rest", "E_intraday"]
+NEVER_DROPPED_CHANNELS = ["ret_vol", "filled", "new_day", "tod_sin1", "tod_cos1", "tod_sin2", "tod_cos2"]
+NEVER_DROPPED_CONTEXT = ["base", "base_vol", "lag_b", "lag_d", "lag_w", "lag_m"]
+
+LADDER_RUNGS: dict[str, dict] = {
+    "pd_lags":   dict(base="har_lags", drop_channels=VOLUME_CHANNELS + SPY_PRICE_CHANNELS,
+                      drop_context=["D"] + SPY_LAG_COLUMNS + CALENDAR_FLAGS + EARNINGS_FLAGS),
+    "pd_lags_d": dict(base="har_lags_d", drop_channels=VOLUME_CHANNELS + SPY_PRICE_CHANNELS,
+                      drop_context=SPY_LAG_COLUMNS + CALENDAR_FLAGS + EARNINGS_FLAGS),
+    "pd_spy":    dict(base="har_d", drop_channels=VOLUME_CHANNELS, drop_context=CALENDAR_FLAGS + EARNINGS_FLAGS),
+    "pd_cal":    dict(base="har_d_cal", drop_channels=VOLUME_CHANNELS, drop_context=EARNINGS_FLAGS),
+    "pd_ce":     dict(base=FULL_BASE, drop_channels=VOLUME_CHANNELS, drop_context=[]),
+}
+LADDER_ORDER = list(LADDER_RUNGS) + ["ptcn_dense"]                          # bottom to top
+LADDER_HAR_MIRROR = dict(zip(LADDER_ORDER, ["har_lags", "har_lags_d", "har_d", "har_d_cal", "har_d_ce", "har_d_ce_v"]))
+RUNG_BASES = sorted({rung["base"] for rung in LADDER_RUNGS.values()} - {FULL_BASE})   # bases the cache must hold
+
+for _rung_name, _rung in LADDER_RUNGS.items():
+    MODEL_SPECS[_rung_name] = {**MODEL_SPECS["ptcn_dense"], "source": "cory (ladder rung)", "rung": _rung}
+
+
+def rung(name: str) -> dict | None:
+    """The ladder rung of a model name (base, drop_channels, drop_context), or None for an ordinary model."""
+    return MODEL_SPECS[name].get("rung")
 
 
 def _attr(module: str, name: str):

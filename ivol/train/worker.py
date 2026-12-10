@@ -21,6 +21,10 @@ and the raw weights (stored as <model>_raw). For each twin it writes
 Every file is written under a temporary name and renamed, so a killed worker never leaves a file that looks done.
 A seed whose files all exist is skipped: rerunning a job resumes it.
 
+A ladder rung (registry.LADDER_RUNGS: pd_lags ... pd_ce, the dev-only information ladder) is ptcn_dense trained on
+fewer inputs: apply_rung zeroes the rung's dropped channels and context columns and swaps in its residual base before
+training. The saved model's metadata records the rung.
+
 The scheduler contract is mr_worker's: exit 0 = done, 3 = CUDA out of memory (the scheduler reruns the job alone),
 1 = any other error. A status JSON in <cache>/status/ records the peak GPU memory.
 """
@@ -137,6 +141,59 @@ def check_val_frame(val_frame: pd.DataFrame, n_rows: int, fold: str) -> None:
         raise ValueError(f"{fold}: duplicate (ticker, ts) rows in the val frame")
 
 
+# ----------------------------------------------------------------------------------------- information ladder
+def apply_rung(X: torch.Tensor, fold_data: dict, rung: dict, meta: dict) -> dict:
+    """Turn the full inputs into one ladder rung's inputs, in place (registry.LADDER_RUNGS).
+
+    - X (this process's own copy of the minute array): the dropped channels are set to 0.
+    - Context, every split: the dropped columns are set to 0. A standardized column's 0 is its training mean and a
+      flag's 0 is "off", so the column carries no information; n_ctx doesn't change, so the model is built as usual.
+    - Residual base: unless the rung uses the cached base (registry.FULL_BASE), fold[split]['base'] becomes the
+      rung's base (cached as fold[split]['bases'][name]) and the context's 'base' column is re-standardized with that
+      base's training mean and sd (fold['rung_base_stats'][name]). ctx_mu / ctx_sd['base'] follow, so a saved model
+      records the scaling it was trained with.
+    The context layout is dp03harf's: [standardized ctx_cols, raw flag_cols, one-hot bucket (13)].
+    Returns what was done, for the saved model's metadata.
+    """
+    channels, ctx_cols, flag_cols = meta["channels"], meta["ctx_cols"], meta["flag_cols"]
+    context_names = ctx_cols + flag_cols
+    bad = {name for name in rung["drop_channels"] if name in registry.NEVER_DROPPED_CHANNELS} | \
+          {name for name in rung["drop_context"] if name in registry.NEVER_DROPPED_CONTEXT}
+    if bad:
+        raise ValueError(f"the rung drops inputs every rung must keep: {sorted(bad)}")
+    unknown = [n for n in rung["drop_channels"] if n not in channels] + \
+              [n for n in rung["drop_context"] if n not in context_names]
+    if unknown:
+        raise KeyError(f"the rung names inputs the cache doesn't have: {unknown}")
+    channel_idx = [channels.index(name) for name in rung["drop_channels"]]
+    context_idx = [context_names.index(name) for name in rung["drop_context"]]
+
+    if channel_idx:
+        X[:, channel_idx] = 0
+    swap_base = rung["base"] != registry.FULL_BASE
+    if swap_base:
+        stats = fold_data.get("rung_base_stats", {}).get(rung["base"])
+        if stats is None:
+            raise KeyError(f"the cache has no residual base {rung['base']!r}: rebuild it (cell dp04cach)")
+        base_col = ctx_cols.index("base")
+    for split in ("train", "es", "val"):
+        part = fold_data[split]
+        ctx = part["ctx"].clone()
+        if context_idx:
+            ctx[:, context_idx] = 0
+        if swap_base:
+            base = part["bases"][rung["base"]].to(part["base"].device, part["base"].dtype)
+            if not torch.isfinite(base).all():
+                raise ValueError(f"{split}: non-finite values in the residual base {rung['base']}")
+            part["base"] = base
+            ctx[:, base_col] = ((base.double() - stats["mu"]) / stats["sd"]).to(ctx.dtype)
+        part["ctx"] = ctx
+    if swap_base:
+        fold_data["ctx_mu"] = {**fold_data["ctx_mu"], "base": stats["mu"]}
+        fold_data["ctx_sd"] = {**fold_data["ctx_sd"], "base": stats["sd"]}
+    return dict(base=rung["base"], drop_channels=list(rung["drop_channels"]), drop_context=list(rung["drop_context"]))
+
+
 # --------------------------------------------------------------------------------------------------- outputs
 def store_frame(twin, seed, fold, val_frame, forecast: np.ndarray) -> pd.DataFrame:
     """One run's forecasts in the forecast-store schema (score.STORE_COLS)."""
@@ -162,6 +219,8 @@ def run_job(cache, model, fold, seeds, out, max_epochs, device, amp) -> None:
     config, meta = run_cfg["config"], run_cfg["meta"]
     train_config = config["train_config"]
     check_fold_allowed(config, fold)
+    if registry.rung(model) and fold in config.get("test_folds", []):
+        raise RuntimeError(f"{model} is a ladder rung: the network ladder is dev only, never trained on {fold}")
     hp = check_settings(run_cfg, model)
     if hp.get("w_aux", 0) > 0:
         check_dense_channels(run_cfg)
@@ -181,6 +240,11 @@ def run_job(cache, model, fold, seeds, out, max_epochs, device, amp) -> None:
     val = fold_data["val"]
     check_val_frame(val_frame, val["n"], fold)
     groups = val_frame["group"].to_numpy()
+    rung = registry.rung(model)
+    rung_meta = apply_rung(X, fold_data, rung, meta) if rung else None   # a ladder rung: fewer inputs, its own base
+    if rung_meta:
+        log(f"ladder rung {model}: base {rung_meta['base']} | channels zeroed {rung_meta['drop_channels']} | "
+            f"context zeroed {rung_meta['drop_context']}")
     log(f"{device} | autocast {amp} | X {tuple(X.shape)} | train {fold_data['train']['n']:,} | "
         f"es {fold_data['es']['n']:,} | val {val['n']:,} rows")
 
@@ -206,7 +270,7 @@ def run_job(cache, model, fold, seeds, out, max_epochs, device, amp) -> None:
                               n_ctx=fold_data["n_ctx"], n_vars=run_cfg["n_vars"], ctx_cols=meta["ctx_cols"],
                               flag_cols=meta["flag_cols"], ctx_mu=fold_data["ctx_mu"], ctx_sd=fold_data["ctx_sd"],
                               ctx_layout="[standardized ctx_cols, raw flag_cols, one-hot bucket (13)]",
-                              base_col=meta["base_col"], channels=meta["channels"],
+                              base_col=meta["base_col"], channels=meta["channels"], rung=rung_meta,
                               fold_dates=meta["fold_dates"].get(fold), train_stocks=meta["train_stocks"],
                               git_sha=run_cfg.get("git_sha"), torch_version=torch.__version__,
                               saved=time.strftime("%Y-%m-%d %H:%M:%S"))
