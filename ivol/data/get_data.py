@@ -183,7 +183,7 @@ def release_assets(repo: str, tag: str, token: str | None) -> list[dict]:
         if len(batch) < 100:
             break
         page += 1
-    return [dict(name=a["name"], url=a["url"], size=a["size"],
+    return [dict(name=a["name"], url=a["url"], browser_download_url=a["browser_download_url"], size=a["size"],
                  sha256=(a.get("digest") or "").removeprefix("sha256:") or None) for a in assets]
 
 def download_release(repo: str, tag: str, raw_dir: Path, token: str | None = None,
