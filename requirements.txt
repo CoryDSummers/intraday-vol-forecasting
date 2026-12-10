@@ -1,0 +1,24 @@
+# Pinned to the versions in the project venv (Python 3.14.4), Dec 9, 2026.
+# Install: python -m pip install -r requirements.txt
+
+# Core: models, features, scoring
+torch==2.15.0
+numpy==2.5.4
+pandas==3.1.1
+pyarrow==26.0.1
+scipy==1.16.3
+
+# Tuning, data download, notebooks
+optuna==5.0.0
+requests==2.34.2
+matplotlib==3.11.2
+psutil==7.2.2
+
+# Tests
+pytest==9.2.0
+
+# Optional, GPU only: the official Mamba-3 kernel (backend='official' in the
+# exploration Mamba-3 models). Not on PyPI; needs CUDA and Triton. Install by hand:
+#   pip install "mamba_ssm @ git+https://github.com/state-spaces/mamba@e9594ce"
+#
+# Colab only: google.colab (pre-installed there; used by ivol/data/get_data.py).
